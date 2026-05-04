@@ -1,0 +1,16 @@
+.vscode/
+.idea/
+.DS_Store
+*.log
+node_modules/
+vendor/
+.env
+.env.local
+.env.*.local
+dist/
+storage/*.key
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/logs/*
