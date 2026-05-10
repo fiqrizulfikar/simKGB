@@ -98,24 +98,6 @@ const EmployeeManagement: React.FC = () => {
         }
     };
 
-    const handleExport = async () => {
-        try {
-            const response = await api.get('/reports/export-excel', {
-                params: { search, status_pegawai: statusFilter },
-                responseType: 'blob',
-            });
-            const url = window.URL.createObjectURL(new Blob([response.data]));
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', `data-pegawai-${new Date().toISOString().split('T')[0]}.xlsx`);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-        } catch (error) {
-            console.error('Failed to export data', error);
-            alert('Gagal mengekspor data. Pastikan Anda memiliki izin.');
-        }
-    };
 
     return (
         <div className="space-y-6">
@@ -139,13 +121,6 @@ const EmployeeManagement: React.FC = () => {
                 {isAdmin && (
                     <div className="flex flex-wrap items-center gap-3">
 
-                        <button
-                            onClick={handleExport}
-                            className="btn btn-secondary flex-1 md:flex-none flex items-center justify-center gap-2"
-                        >
-                            <Download size={18} />
-                            <span>Export</span>
-                        </button>
                         <button
                             onClick={handleCreate}
                             className="btn btn-primary w-full md:w-auto flex items-center justify-center gap-2"

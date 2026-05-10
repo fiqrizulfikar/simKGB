@@ -62,17 +62,25 @@ const Reports: React.FC = () => {
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [statusFilter, setStatusFilter] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState<EmployeeDetail | null>(null);
     const [detailModalOpen, setDetailModalOpen] = useState(false);
+    const [isExporting, setIsExporting] = useState(false);
 
     useEffect(() => {
         fetchEmployees();
-    }, [page, search]);
+    }, [page, search, statusFilter]);
 
     const fetchEmployees = async () => {
         setLoading(true);
         try {
-            const response = await api.get(`/reports/employees?page=${page}&search=${search}`);
+            const response = await api.get('/reports/employees', {
+                params: {
+                    page,
+                    search,
+                    status_pegawai: statusFilter
+                }
+            });
             setEmployees(response.data.data);
             setTotalPages(response.data.last_page);
         } catch (error) {
@@ -110,6 +118,50 @@ const Reports: React.FC = () => {
         }
     };
 
+    const handleExportExcel = async () => {
+        try {
+            setIsExporting(true);
+            const response = await api.get('/reports/export-excel', {
+                params: { search, status_pegawai: statusFilter },
+                responseType: 'blob',
+            });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `laporan-pegawai-${new Date().toISOString().split('T')[0]}.xlsx`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } catch (error) {
+            console.error('Failed to export excel', error);
+            alert('Gagal mengekspor Excel. Pastikan Anda memiliki izin.');
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
+    const handleExportBulkPDF = async () => {
+        try {
+            setIsExporting(true);
+            const response = await api.get('/reports/export-pdf', {
+                params: { search, status_pegawai: statusFilter },
+                responseType: 'blob',
+            });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `laporan-pegawai-${new Date().toISOString().split('T')[0]}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } catch (error) {
+            console.error('Failed to export PDF', error);
+            alert('Gagal mengekspor PDF.');
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
 
 
     const formatCurrency = (amount: number) => {
@@ -138,6 +190,22 @@ const Reports: React.FC = () => {
                     <p className="text-slate-500 mt-1 font-medium">Data lengkap kepegawaian dan ikhtisar jabatan</p>
                 </div>
                 <div className="flex items-center gap-3">
+                    <button
+                        onClick={handleExportExcel}
+                        disabled={isExporting}
+                        className="btn bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100 flex items-center gap-2 shadow-sm disabled:opacity-50"
+                    >
+                        <Download size={18} />
+                        <span className="hidden sm:inline">Export Excel</span>
+                    </button>
+                    <button
+                        onClick={handleExportBulkPDF}
+                        disabled={isExporting}
+                        className="btn bg-rose-50 text-rose-700 border-rose-100 hover:bg-rose-100 flex items-center gap-2 shadow-sm disabled:opacity-50"
+                    >
+                        <FileText size={18} />
+                        <span className="hidden sm:inline">Export PDF</span>
+                    </button>
                 </div>
             </div>
 
@@ -159,10 +227,24 @@ const Reports: React.FC = () => {
                     />
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto">
-                    <button className="btn bg-slate-50 border-transparent text-slate-600 hover:bg-slate-100 w-full md:w-auto flex items-center justify-center gap-2">
-                        <Filter size={18} />
-                        Filter
-                    </button>
+                    <div className="relative w-full md:w-48">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <Filter size={16} />
+                        </div>
+                        <select
+                            className="input pl-11 py-3 font-medium cursor-pointer appearance-none"
+                            value={statusFilter}
+                            onChange={(e) => {
+                                setStatusFilter(e.target.value);
+                                setPage(1);
+                            }}
+                        >
+                            <option value="">Semua Status</option>
+                            <option value="PNS">PNS</option>
+                            <option value="PPPK">PPPK</option>
+                            <option value="Outsourcing">Outsourcing</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
